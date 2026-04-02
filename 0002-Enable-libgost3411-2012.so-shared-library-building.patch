@@ -1,0 +1,94 @@
+From ae3dd48b7fe4b1b0cc91bd0c7fb31b5d3800be47 Mon Sep 17 00:00:00 2001
+From: Eugene Zamriy <eugene@zamriy.ru>
+Date: Tue, 31 Mar 2026 18:22:25 +0300
+Subject: [PATCH 2/2] Enable libgost3411-2012.so shared library building
+
+This is required to make bindings from other programming languages.
+---
+ Makefile  | 11 ++++++-----
+ configure | 16 ++++++++++++++--
+ 2 files changed, 20 insertions(+), 7 deletions(-)
+
+diff --git a/Makefile b/Makefile
+index e0b76e7..202ce8c 100644
+--- a/Makefile
++++ b/Makefile
+@@ -13,7 +13,7 @@ WARNING?=-pedantic -Wall -Wstrict-prototypes -Wmissing-prototypes -Wshadow \
+       -Wconversion -Wno-long-long -Wextra -Wpointer-arith -Wcast-qual \
+       -Winline
+ 
+-OPTIMIZE?=-O3
++OPTIMIZE?=-O3 -fPIC
+ 
+ DEBUG_FLAGS?=-g #-pg
+ 
+@@ -52,7 +52,8 @@ gost3411-2012: $(CONFIGS) $(SOURCES) $(HEADERS)
+ 	@$(MAKE) -f auto/Makefile compile
+ 
+ gost3411-2012.1: gost3411-2012
+-	help2man --output=$@ -v "-v" -h "-h" --no-info --source="GOST R 34.11-2012" \
++	LD_LIBRARY_PATH=.:${LD_LIBRARY_PATH} help2man --output=$@ -v "-v" -h "-h" \
++		--no-info --source="GOST R 34.11-2012" \
+ 		--name='Portable implementation of GOST R 34.11-2012 hash function' \
+ 		--include=gost3411-2012.1.h2m \
+ 		./gost3411-2012
+@@ -65,7 +66,7 @@ rmconfig:
+ 	rm -f $(CONFIGS)
+ 
+ clean: rmconfig
+-	rm -f gost3411-2012 *.core core auto/Makefile api.h gost3411-2012.1
++	rm -f gost3411-2012 gost3411-2012*.o libgost3411-2012.so *.core core auto/Makefile api.h gost3411-2012.1
+ 
+ dist: clean man
+ 	mkdir -p $(DISTNAME)
+@@ -82,8 +83,8 @@ distclean:
+ 	-rm $(DISTNAME).tar.gz 2>/dev/null
+ 
+ test: gost3411-2012
+-	./gost3411-2012 -t
+-	./gost3411-2012 -t | cmp auto/test.txt
++	LD_LIBRARY_PATH=.:${LD_LIBRARY_PATH} ./gost3411-2012 -t
++	LD_LIBRARY_PATH=.:${LD_LIBRARY_PATH} ./gost3411-2012 -t | cmp auto/test.txt
+ 
+ bench: 
+ 	$(MAKE) remake CC=clang && ./gost3411-2012 -b
+diff --git a/configure b/configure
+index e855319..05abf55 100644
+--- a/configure
++++ b/configure
+@@ -56,10 +56,19 @@ do
+     env CC=${CC} sh ${file} >> ${AUTO_CONF_MK}.t 2>/dev/null
+ done
+ 
++BIN_SOURCE=$(echo "${SOURCES}" | cut -d' ' -f1)
++BIN_NAME=$(echo "${BIN_SOURCE}" | sed 's/\.c$//')
++LIB_SOURCE=$(echo "${SOURCES}" | cut -d' ' -f2)
++
+ cat <<EOF >${AUTO_CONF_MK}
+ CC=${CC}
+ CFLAGS=${INCLUDES} ${CFLAGS} ${CC_OS_FLAGS}
+-SOURCES=${SOURCES}
++BIN_SOURCE=${BIN_SOURCE}
++BIN_OBJ=$(echo "${BIN_SOURCE}" | sed 's/\.c$/.o/')
++BIN_NAME=${BIN_NAME}
++LIB_SOURCE=${LIB_SOURCE}
++LIB_OBJ=$(echo "${LIB_SOURCE}" | sed 's/\.c$/.o/')
++SO_LIB_NAME=lib${BIN_NAME}.so
+ EOF
+ 
+ cat ${AUTO_CONF_MK}.t >> ${AUTO_CONF_MK} && rm -f ${AUTO_CONF_MK}.t
+@@ -67,7 +76,10 @@ cat ${AUTO_CONF_MK}.t >> ${AUTO_CONF_MK} && rm -f ${AUTO_CONF_MK}.t
+ cat >>${AUTO_CONF_MK} <<"EOF" 
+ 
+ compile:
+-	$(CC) $(CFLAGS) -o gost3411-2012 $(SOURCES)
++	$(CC) $(CFLAGS) -c $(LIB_SOURCE)
++	$(CC) -shared -o $(SO_LIB_NAME) $(LIB_OBJ)
++	$(CC) $(CFLAGS) -c $(BIN_SOURCE) -o $(BIN_OBJ)
++	$(CC) $(BIN_OBJ) -L. -l$(BIN_NAME) -o $(BIN_NAME)
+ EOF
+ 
+ mv ${AUTO_CONF_H}.t ${AUTO_CONF_H}
+-- 
+2.47.3
+

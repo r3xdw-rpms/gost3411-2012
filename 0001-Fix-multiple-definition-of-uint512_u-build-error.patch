@@ -1,0 +1,62 @@
+From f7e1bfea83365c33514de775d9a06f032e61e62e Mon Sep 17 00:00:00 2001
+From: Eugene Zamriy <eugene@zamriy.ru>
+Date: Tue, 31 Mar 2026 16:30:15 +0300
+Subject: [PATCH 1/2] Fix multiple definition of uint512_u build error
+
+---
+ gost3411-2012-core.c | 2 +-
+ gost3411-2012-core.h | 2 +-
+ gost3411-2012.c      | 4 ++--
+ 3 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/gost3411-2012-core.c b/gost3411-2012-core.c
+index de582c6..96469c0 100644
+--- a/gost3411-2012-core.c
++++ b/gost3411-2012-core.c
+@@ -174,7 +174,7 @@ stage3(GOST34112012Context *CTX)
+     g(&(CTX->h), &buffer0, (const unsigned char *) &(CTX->N));
+ 
+     g(&(CTX->h), &buffer0, (const unsigned char *) &(CTX->Sigma));
+-    memcpy(&(CTX->hash), &(CTX->h), sizeof uint512_u);
++    memcpy(&(CTX->hash), &(CTX->h), sizeof(uint512_u));
+ }
+ 
+ void
+diff --git a/gost3411-2012-core.h b/gost3411-2012-core.h
+index 67b5d4d..05a8c11 100644
+--- a/gost3411-2012-core.h
++++ b/gost3411-2012-core.h
+@@ -25,7 +25,7 @@
+ #include "gost3411-2012-ref.h"
+ #endif
+ 
+-ALIGN(16) union uint512_u
++typedef ALIGN(16) union uint512_u
+ {
+     unsigned long long QWORD[8];
+ } uint512_u;
+diff --git a/gost3411-2012.c b/gost3411-2012.c
+index 36c63ae..fa8066e 100644
+--- a/gost3411-2012.c
++++ b/gost3411-2012.c
+@@ -211,7 +211,7 @@ testing(const unsigned int eflag)
+ 
+     GOST34112012Init(CTX, 512);
+ 
+-    memcpy(CTX->buffer, &GOSTTestInput, sizeof uint512_u);
++    memcpy(CTX->buffer, &GOSTTestInput, sizeof(uint512_u));
+     CTX->bufsize = 63;
+ 
+     GOST34112012Final(CTX, &digest[0]);
+@@ -223,7 +223,7 @@ testing(const unsigned int eflag)
+ 
+     GOST34112012Init(CTX, 256);
+ 
+-    memcpy(CTX->buffer, &GOSTTestInput, sizeof uint512_u);
++    memcpy(CTX->buffer, &GOSTTestInput, sizeof(uint512_u));
+     CTX->bufsize = 63;
+ 
+     GOST34112012Final(CTX, &digest[0]);
+-- 
+2.47.3
+

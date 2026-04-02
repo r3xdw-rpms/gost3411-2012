@@ -1,0 +1,8 @@
+<services>
+  <service name="download_files" mode="trylocal"/>
+  <service name="verify_file">
+    <param name="file">streebog-0.13.tar.gz</param>
+    <param name="verifier">sha256</param>
+    <param name="checksum">12ef38893ac631f83301ca4c0e2ac1455f4c2ebee82b4e7d1effed064137c5a6</param>
+  </service>
+</services>
